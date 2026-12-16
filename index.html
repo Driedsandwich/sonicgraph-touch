@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore equations by sound, touch, and large captions.">
+  <title>SonicGraph Touch</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./app.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="top-bar">
+    <div>
+      <h1>SonicGraph Touch</h1>
+      <p>Type an equation. Close your eyes. Hear its shape.</p>
+    </div>
+    <div class="preferences">
+      <button id="contrast" class="contrast-button" type="button" aria-pressed="false">High contrast</button>
+      <span id="sound-hint" role="status">Click or press any key to enable sound</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="workspace">
+      <form class="equations" id="equations" aria-labelledby="equations-title">
+        <div class="equations-header">
+          <h2 id="equations-title">Equations</h2>
+          <div class="presets">
+            <label for="preset">Try:</label>
+            <select id="preset">
+              <option value="">Custom</option>
+              <option value="0">x^2-2 and x</option>
+              <option value="1">sin(x) and cos(x)</option>
+              <option value="2">x^3-3x</option>
+              <option value="3">1/x</option>
+              <option value="4">sqrt(x)</option>
+              <option value="5">abs(x)-1</option>
+            </select>
+          </div>
+        </div>
+        <div class="equation-fields">
+          <div class="equation">
+            <label for="f"><span class="swatch swatch-first" aria-hidden="true"></span>Curve 1<span id="active-first"> · active</span></label>
+            <div class="expression"><span aria-hidden="true">y =</span><input id="f" type="text" value="x^2-2" required
+              aria-describedby="equation-errors" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+          </div>
+          <div class="equation">
+            <label for="g"><span class="swatch swatch-second" aria-hidden="true"></span>Curve 2<span id="active-second" hidden> · active</span></label>
+            <div class="expression"><span aria-hidden="true">y =</span><input id="g" type="text" value="x"
+              aria-describedby="equation-errors" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+          </div>
+        </div>
+        <p id="equation-errors" role="status" aria-live="polite"></p>
+      </form>
+
+      <section class="challenge" aria-label="Graph challenge">
+        <div class="challenge-actions">
+          <button id="challenge" type="button"><span id="challenge-label">Close your eyes. Find the vertex.</span>
+            <span id="challenge-duration"><span class="challenge-divider" aria-hidden="true">|</span> 30 sec</span></button>
+          <button id="mark" type="button" hidden>Mark</button>
+          <span id="countdown" role="timer" aria-live="off" hidden></span>
+        </div>
+        <p id="best" hidden></p>
+      </section>
+
+      <div id="graph" role="application" tabindex="0" aria-label="Interactive equation graph"
+        aria-describedby="keyboard-help more-keys">
+        <canvas id="plot" aria-hidden="true"></canvas>
+      </div>
+    </div>
+
+    <div class="caption-bar">
+      <p id="caption" aria-live="polite" aria-atomic="true">Loading graph…</p>
+    </div>
+
+    <div class="controls" aria-label="Graph controls" role="group">
+      <div class="transport">
+        <button id="play" class="primary-button" type="button">Play</button>
+        <button id="trace" type="button" aria-pressed="false" aria-describedby="trace-hint">Trace</button>
+        <span id="trace-hint">Drag to trace</span>
+      </div>
+      <div class="sliders">
+        <div class="slider">
+          <label for="volume">Volume</label><output id="volume-value" for="volume" aria-hidden="true">65%</output>
+          <input id="volume" type="range" min="0" max="100" value="65">
+        </div>
+        <div class="slider">
+          <label for="speed">Speed</label><output id="speed-value" for="speed" aria-hidden="true">6 sec</output>
+          <input id="speed" type="range" min="3" max="12" value="6" aria-valuetext="6 seconds per sweep">
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p id="keyboard-help"><span>← → Move along curve</span><span>↑ ↓ Switch curve</span><span>Space Play / pause</span><span>R Read aloud</span><span>D Describe</span></p>
+    <p id="more-keys" class="visually-hidden">Hold Shift for larger steps. Home and End jump to either end. In the challenge, press Enter to mark your position or Escape to cancel.</p>
+    <p id="speech-status" class="visually-hidden" role="status"></p>
+  </footer>
+</body>
+</html>

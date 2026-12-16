@@ -1,45 +1,114 @@
-# SonicGraph Core
+# SonicGraph Touch
 
-SonicGraph Core is a dependency-free JavaScript ES module and demo for exploring
-one-variable graphs by sound, captions, speech, and optional vibration. It is
-designed for a student hackathon with blind and low-vision learners in mind.
-Sonification tools for reading graphs already exist. Specific projects and
-feature comparisons are unverified here.
+SonicGraph Touch is a student STEM hackathon project for exploring equations
+by sound, touch, and large captions. A teacher can enter one or two equations
+and share a link. Blind and low-vision students can follow each graph with
+the keyboard or trace it with a mouse or finger.
 
-## Run the demo
+## Open the app
 
-Serve this directory with a static HTTP server and open `demo.html` in a
-browser. For example, with Python 3 installed, run this from the project directory.
+Run this command from the project directory.
 
 ```sh
-python3 -m http.server --bind 127.0.0.1 8000
+python3 -m http.server
 ```
 
-Open `http://127.0.0.1:8000/demo.html`. Enter an expression and, optionally,
-a second expression. Activate **Update graph**. Tab to **Graph cursor**, use the
-arrow keys to explore the default range from −5 to 5, and use Home or End to jump
-to either end. **Play sweep** starts a six-second left-to-right pass. Activate
-**Stop sweep** to interrupt it. **Read caption** speaks the current English
-caption when speech synthesis is available. The canvas shows both curves when
-a second expression is supplied.
+Open http://localhost:8000/. The app uses local static files. Publish this
+directory to GitHub Pages to use it at a project sub-path without a build step
+or external dependencies. Open `demo.html` for the original core demo.
 
-The graph tone uses exponential pitch from 220 to 880 Hz, stereo pan from
-left to right, and different mixes of overtones for rising and falling stretches.
-The scale uses the 5th and 95th percentiles of sampled y values as its endpoints
-and clamps pitch beyond them. The graph tone goes quiet at undefined points.
-The four cue patterns use these frequencies in Hz.
+## Explore by ear
 
-| Feature | Notes in order |
+1. Enter the right-hand side of an equation in **Curve 1**, such as `x^2-2`.
+   Enter a second expression to hear both curves separately and hear where they
+   intersect. Leave **Curve 2** blank for one graph, or choose an example from **Try**.
+2. Click or press a key to enable sound. Set **Volume** and the **Speed** of a
+   sweep (3 to 12 seconds). Use **Play** to start at the left edge and **Pause**
+   to hold your place. Press **Play** again to resume.
+3. Tab until the interactive equation graph has focus. Listen with your eyes
+   closed as you move along the active curve. Turn on **Trace** to drag across
+   the graph with a mouse or touch. Horizontal position sets x.
+4. Select the challenge to hide the curves and search by ear for 30 seconds.
+   With several local extrema, the challenge uses the one closest to the
+   cursor when you start. If there are none, it uses the first detected root.
+   Press **Enter** on the graph or tap **Mark**. The app reveals your mark and
+   the target, reads the distance and score, and remembers the best distance
+   in this browser when storage is available. It reveals the target if time
+   runs out. The score drops linearly from 100 at the target to 0 at half the
+   graph's x span.
+
+| Key with the graph focused | Action |
+| --- | --- |
+| Left / Right | Move 0.05 x units along the active curve |
+| Shift + Left / Right | Move 0.5 x units |
+| Home / End | Jump to the left / right endpoint |
+| Up / Down | Switch between curve 1 and curve 2 when both are present |
+| Space | Play / pause the sweep |
+| R | Read the caption aloud |
+| D | Speak a description of the active curve, including its features and intervals |
+| Enter / Escape | Mark a position / cancel during a challenge |
+
+Turn on **High contrast** for a black background with yellow and cyan curves.
+The visible caption is also a polite live region. When reduced motion is
+enabled, the sweep still plays and updates captions while the dot waits at
+its previous position until playback pauses or ends.
+
+## Share a graph
+
+Copy the browser URL after editing or switching curves. The query parameters
+are `f` (curve 1), `g` (curve 2, empty for a single curve), `curve` (active curve,
+`1` or `2`), and `contrast` (`1` for high contrast, `0` for standard).
+The defaults are `x^2-2`, `x`, curve `1`, and standard contrast.
+
+## Sound and browser support
+
+The graph tone maps y to an exponential pitch from 220 to 880 Hz and pans
+from left to right as x increases. Rising and falling stretches use different
+overtones. Each curve uses the 5th and 95th percentiles of its sampled y values
+as pitch endpoints and clamps pitch beyond them. The graph tone falls silent at
+undefined points. Distinct chimes mark the following features.
+
+| Feature | Notes in Hz, in order |
 | --- | --- |
 | Root | 660, 880 |
 | Local minimum | 587, 440, 587 |
 | Local maximum | 784, 988, 784 |
 | Intersection | 523, 784, 1047 |
 
-Chrome on Android is the only documented target for vibration. The code
-checks for `navigator.vibrate` and skips calls when support is absent.
-Browser audio, speech, and physical vibration are unverified on actual
-devices in the build environment.
+The app uses Canvas, Web Audio, and speech synthesis in modern browsers.
+Sound starts after a user gesture. Spoken captions and descriptions use an
+installed local English voice when available. Touch tracing can vibrate at cue
+points on Chrome for Android, the documented vibration target. The app checks
+device support before requesting a pulse. Audio playback, speech output, and
+physical vibration depend on the browser and device.
+
+## How graph features are computed
+
+The app samples 4,097 evenly spaced x values from −5 to 5. It refines roots
+where sampled values change sign and looks for turns where successive slopes
+change direction. Intersections use the difference between the expressions.
+The signs of successive slopes define increasing and decreasing intervals.
+Sampling can miss rapid oscillations, narrow features, and some gaps or holes.
+The [accuracy notes](#accuracy-and-limits) explain the numerical error estimates.
+
+## For AI agents
+
+On the app page, both methods return the same JSON-compatible numerical report
+as the CLI for the same expression and options. The calls are independent of the
+current view.
+
+```js
+window.SonicGraph.describe('x^2-2', { with: 'x' })
+window.SonicGraph.analyze('x^2-2', { with: 'x' })
+window.SonicGraph.version
+```
+
+```sh
+node cli.js "x^2-2" --with "x"
+```
+
+See [the report shape](#report-shape) for fields and [llms.txt](llms.txt) for a
+plain-text overview.
 
 ## Expressions
 
@@ -130,13 +199,13 @@ contribute to intersections and coincidence. Empty results are arrays.
 Run the built-in Node.js tests from the project directory.
 
 ```sh
-node --test
+node --test test/*.test.js
 ```
 
 The tests compare analytic answers to numerical estimates and exercise the
 CLI, captions, and browser adapters in Node. Browser API scheduling tests
 use test doubles. If a restricted environment reports only the test files,
-run `node --test --test-isolation=none` on a Node.js release that supports
+run `node --test --test-isolation=none test/*.test.js` on a Node.js release that supports
 the flag to see the individual cases.
 
 ## Accuracy and limits
@@ -169,4 +238,10 @@ the flag to see the individual cases.
   definitions, symbolic differentiation, and implicit products within a
   concatenated name such as `pix`.
 
-SonicGraph Core is released under the MIT License. See [LICENSE](LICENSE).
+## Acknowledgments
+
+Built with AI-assisted development tools (Claude Code with Claude Opus 5.5,
+and OpenAI Codex with GPT-6.2 Sol). Idea exploration used Claude, OpenAI Codex,
+Google Gemini and xAI Grok.
+
+SonicGraph Touch is released under the MIT License. See [LICENSE](LICENSE).

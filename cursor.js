@@ -24,6 +24,11 @@ export function nearbyEvents(events, x, radius) {
     .sort((a, b) => Math.abs(a.point.x - x) - Math.abs(b.point.x - x));
 }
 
+export function crossedEvents(events, from, to) {
+  return events.filter(({ point: { x } }) =>
+    from < to ? from < x && x <= to : to <= x && x < from);
+}
+
 function inInterval(x, { start, end }) {
   return x >= start.x && x <= end.x;
 }

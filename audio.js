@@ -1,4 +1,4 @@
-import { cueDistance, cueEvents, cursorState, speakCaption } from './cursor.js';
+import { crossedEvents, cueDistance, cueEvents, cursorState, speakCaption } from './cursor.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const cuePatterns = {
@@ -56,16 +56,22 @@ function linePulse(y, probeY, { min, max }) {
   return distance <= 0.06 ? Math.round(8 + 18 * (1 - distance / 0.06)) : 0;
 }
 
-/** Create an audio cursor. Call playAt or sweep from a user gesture to enable audio. */
-export function createSonifier(analysis, { haptics = true, cueRadius = cueDistance(analysis.report) } = {}) {
+/**
+ * Create an audio cursor. Call playAt or sweep from a user gesture to enable audio.
+ * An optional audioOutput node borrows its context and leaves unlocking to its owner.
+ * A null audioOutput enables cursor cues and haptics without creating an audio context.
+ */
+export function createSonifier(analysis, {
+  haptics = true, cueRadius = cueDistance(analysis.report), audioOutput
+} = {}) {
   const { report } = analysis;
   const range = report.range;
   const yRange = valueRange(analysis.samples);
   const events = cueEvents(report);
-  let context;
+  let context = audioOutput?.context;
   let voice;
   let gain;
-  let output;
+  let panner;
   let generation = 0;
   let muteTimer;
   let sweepTimer;
@@ -77,21 +83,25 @@ export function createSonifier(analysis, { haptics = true, cueRadius = cueDistan
 
   async function unlock() {
     try {
-      const AudioContext = globalThis.AudioContext ?? globalThis.webkitAudioContext;
-      if (!AudioContext) return false;
-      context ??= new AudioContext();
-      if (context.state !== 'running') await context.resume();
+      if (audioOutput === undefined) {
+        const AudioContext = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+        if (!AudioContext) return false;
+        context ??= new AudioContext();
+        if (context.state !== 'running') await context.resume();
+      }
+      if (!context) return false;
       if (context.state !== 'running') return false;
       if (voice) return true;
 
       gain = context.createGain();
       gain.gain.value = 0;
-      output = context.createStereoPanner?.();
-      if (output) {
-        output.connect(context.destination);
-        gain.connect(output);
+      const destination = audioOutput ?? context.destination;
+      panner = context.createStereoPanner?.();
+      if (panner) {
+        panner.connect(destination);
+        gain.connect(panner);
       } else {
-        gain.connect(context.destination);
+        gain.connect(destination);
       }
       voice = [1, 2, 3].map(harmonic => {
         const oscillator = context.createOscillator();
@@ -123,7 +133,7 @@ export function createSonifier(analysis, { haptics = true, cueRadius = cueDistan
       envelope.gain.setValueAtTime(0, time);
       envelope.gain.linearRampToValueAtTime(0.12, time + 0.008);
       envelope.gain.exponentialRampToValueAtTime(0.001, time + 0.078);
-      oscillator.connect(envelope).connect(output ?? context.destination);
+      oscillator.connect(envelope).connect(panner ?? audioOutput ?? context.destination);
       oscillator.onended = () => activeChimes.delete(oscillator);
       activeChimes.add(oscillator);
       oscillator.start(time);
@@ -133,10 +143,9 @@ export function createSonifier(analysis, { haptics = true, cueRadius = cueDistan
     cueEnd = time + 0.025;
   }
 
-  function emit(state, audioAvailable, probeY, previousX) {
+  function emit(state, audioAvailable, probeY, previousX, allowHaptics = haptics) {
     const key = event => `${event.kind}:${event.point.x}`;
-    const crossed = previousX === undefined ? [] : events.filter(({ point }) =>
-      point.x > previousX && point.x <= state.x);
+    const crossed = previousX === undefined ? [] : crossedEvents(events, previousX, state.x);
     const candidates = [...state.nearby, ...crossed];
     const nextKeys = new Set();
     let pulse = 0;
@@ -144,7 +153,7 @@ export function createSonifier(analysis, { haptics = true, cueRadius = cueDistan
     if (audioAvailable) {
       const { frequency, pan, harmonics } = soundParameters(state, range, yRange);
       const time = context.currentTime;
-      output?.pan.setTargetAtTime(pan, time, 0.018);
+      panner?.pan.setTargetAtTime(pan, time, 0.018);
       gain.gain.setTargetAtTime(frequency === null ? 0 : 0.105, time, 0.015);
       if (frequency !== null) {
         for (const { oscillator, level, harmonic } of voice) {
@@ -162,7 +171,7 @@ export function createSonifier(analysis, { haptics = true, cueRadius = cueDistan
       nextKeys.add(id);
     }
     activeKeys = nextKeys;
-    if (!haptics) return;
+    if (!allowHaptics) return;
     if (!pulse && !state.nearby.length && now - lastPulse >= 140) {
       pulse = linePulse(state.y, probeY, yRange);
     }
@@ -184,14 +193,14 @@ export function createSonifier(analysis, { haptics = true, cueRadius = cueDistan
     }
   }
 
-  async function playAt(x, { probeY = 0, speak = false } = {}) {
+  async function playAt(x, { probeY = 0, speak = false, previousX, haptics: allowHaptics } = {}) {
     const state = cursorState(analysis, x, cueRadius, events);
     if (finishSweep) stop();
     const current = ++generation;
     const audioAvailable = await unlock();
     if (current !== generation) return { state, audioAvailable };
     clearTimeout(muteTimer);
-    emit(state, audioAvailable, probeY);
+    emit(state, audioAvailable, probeY, previousX, allowHaptics);
     muteTimer = setTimeout(quiet, 175);
     if (speak) speakCaption(state.caption);
     return { state, audioAvailable };
@@ -238,7 +247,16 @@ export function createSonifier(analysis, { haptics = true, cueRadius = cueDistan
 
   async function close() {
     stop();
-    if (context && context.state !== 'closed') await context.close();
+    if (audioOutput) {
+      for (const { oscillator } of voice ?? []) oscillator.stop();
+      gain?.disconnect();
+      panner?.disconnect();
+      voice = null;
+      gain = null;
+      panner = null;
+    } else if (context && context.state !== 'closed') {
+      await context.close();
+    }
   }
 
   if (!Number.isFinite(cueRadius) || cueRadius < 0) {

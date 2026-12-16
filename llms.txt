@@ -1,0 +1,32 @@
+# SonicGraph Touch
+
+SonicGraph Touch is a static STEM app for blind and low-vision students.
+Teachers enter an expression in x and may add a second curve for comparison.
+Students explore by keyboard, mouse, or touch using sound, captions, and speech.
+Pitch follows y, stereo pan follows x, and chimes identify graph features.
+The 30-second challenge hides the curves and asks the student to mark a vertex or root.
+
+## URL state
+f is the first expression, default x^2-2.
+g is the second expression, default x. An empty g disables the comparison.
+curve is the active curve (1 or 2). The default is 1.
+contrast is 1 for high contrast and 0 for standard. The default is 0.
+URL-encode expressions, including any literal plus signs.
+Example: ?f=x%5E2-2&g=x&curve=1&contrast=0
+
+## Browser API
+window.SonicGraph.describe(expr, options) returns a numerical report.
+window.SonicGraph.analyze(expr, options) returns the same JSON-compatible report.
+window.SonicGraph.version is the API version string.
+Options are with, xmin, xmax, samples, xTolerance, and yTolerance.
+Results contain roots, extrema, intersections, monotonic intervals, and domain information.
+
+## CLI
+node cli.js "x^2-2" --with "x"
+The CLI prints the same report as the browser API for equivalent options.
+Use --xmin, --xmax, --samples, --x-tolerance, and --y-tolerance to change analysis settings.
+
+## Limits
+Analysis uses numerical sampling over x from -5 to 5 by default.
+Fast oscillation, narrow features, and discontinuities can be missed.
+See README.md for expression syntax, keyboard controls, and report details.
