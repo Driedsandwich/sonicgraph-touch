@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SonicGraph Core Demo</title>
+  <style>
+    body { font: 1rem/1.5 system-ui, sans-serif; margin: 1.5rem auto; padding: 0 1rem; max-width: 46rem; }
+    form, .controls { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: end; }
+    label { display: block; }
+    input, button { font: inherit; }
+    input[type="text"] { box-sizing: border-box; width: 14rem; max-width: 100%; }
+    input[type="range"], canvas { display: block; width: 100%; }
+    canvas { box-sizing: border-box; background: white; border: 1px solid #666; height: auto; }
+    :focus-visible { outline: 3px solid #2365a5; outline-offset: 3px; }
+    #status { min-height: 1.5em; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>SonicGraph Core</h1>
+    <form id="equations">
+      <div>
+        <label for="expression">Expression</label>
+        <input id="expression" type="text" value="x^2-2" required spellcheck="false" autocomplete="off">
+      </div>
+      <div>
+        <label for="comparison">Second expression (optional)</label>
+        <input id="comparison" type="text" value="x" spellcheck="false" autocomplete="off">
+      </div>
+      <button type="submit">Update graph</button>
+    </form>
+    <p id="status" role="status"></p>
+    <canvas id="graph" width="720" height="320" aria-hidden="true"></canvas>
+    <p>
+      <label for="cursor">Graph cursor</label>
+      <input id="cursor" type="range" min="0" max="240" step="1" value="120"
+        aria-describedby="cursor-help">
+      <span id="cursor-help">Use Left and Right to move from −5 to 5, or Home and End to reach either end.</span>
+    </p>
+    <p id="caption">Loading graph…</p>
+    <div class="controls">
+      <button id="sweep" type="button">Play sweep</button>
+      <button id="read" type="button">Read caption</button>
+    </div>
+  </main>
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>
