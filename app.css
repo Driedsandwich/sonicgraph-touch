@@ -102,6 +102,8 @@ main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 
 #graph:focus-visible { outline-offset: -4px; z-index: 0; }
 #graph[data-trace="on"] { cursor: crosshair; touch-action: none; }
+#graph, #graph ~ *, .equations, #challenge, #caption { -webkit-user-select: none; user-select: none; }
+#equations input, #f, #g { -webkit-user-select: text; user-select: text; }
 #plot { position: absolute; display: block; width: 100%; height: 100%; }
 
 .equations, .challenge {
@@ -180,6 +182,7 @@ main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 
 .transport { display: flex; align-items: center; gap: 10px; }
 .primary-button { min-width: 86px; color: var(--primary-ink); background: var(--primary); border-color: var(--primary); }
+.primary-button:disabled { color: var(--primary-ink); opacity: .45; }
 #trace { min-width: 76px; }
 #trace-hint { color: var(--muted); font-size: .875rem; }
 .sliders { display: flex; gap: clamp(16px, 4vw, 48px); }
