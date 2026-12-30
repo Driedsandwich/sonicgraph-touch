@@ -7,7 +7,8 @@ the keyboard or trace it with a mouse or finger.
 
 ## Open the app
 
-Run this command from the project directory.
+Open the [live app](https://driedsandwich.github.io/sonicgraph-touch/). To run it
+on your own computer, use this command from the project directory.
 
 ```sh
 python3 -m http.server
