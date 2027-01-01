@@ -264,7 +264,7 @@ function startApp() {
       const cue = current.nearby[0] ?? crossed.reduce((nearest, event) =>
         !nearest || Math.abs(event.point.x - current.x) < Math.abs(nearest.point.x - current.x)
           ? event : nearest, null);
-      const text = cue
+      const text = cue && current.y !== null
         ? captionFor(cursorState(analysis, cue.point.x, 0, [cue])) : captionFor(current);
       const newCue = cue && text !== caption.textContent;
       if (immediate || newCue || performance.now() - captionTime >= 550) setCaption(text);
@@ -484,13 +484,18 @@ function startApp() {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const key = event.key.toLowerCase();
     const { xmin, xmax } = activeCurve().analysis.report.range;
-    const step = (xmax - xmin) / (event.shiftKey ? 20 : 200);
     if (['arrowleft', 'arrowright', 'home', 'end'].includes(key)) {
       event.preventDefault();
       clearPointer();
       if (frame !== undefined || paused) stopSweep();
       const previousX = key === 'home' || key === 'end' ? undefined : current.x;
-      const next = { arrowleft: current.x - step, arrowright: current.x + step, home: xmin, end: xmax }[key];
+      // Count whole keyboard steps without snapping positions from tracing or playback.
+      const stepsPerUnit = 200 / (xmax - xmin);
+      const position = current.x * stepsPerUnit;
+      const step = event.shiftKey ? 10 : 1;
+      const move = delta => Number.isInteger(position)
+        ? (position + delta) / stepsPerUnit : current.x + delta / stepsPerUnit;
+      const next = { arrowleft: move(-step), arrowright: move(step), home: xmin, end: xmax }[key];
       moveTo(next, { previousX, playTone: true });
     } else if (key === 'arrowup' || key === 'arrowdown') {
       event.preventDefault();
